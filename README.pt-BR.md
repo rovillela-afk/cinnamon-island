@@ -29,7 +29,17 @@ Dynamic island para o Cinnamon: um notch de vidro encostado na borda da tela que
 
 ![A ilha fechada, com a capa do álbum e as ondinhas](screenshots/pt-BR/closed.png)
 
-Fechada, a ilha mostra a capa e as ondinhas da música, o tempo do relógio, a contagem para o próximo compromisso e avisos curtos (download terminado, microfone mudo, notificação nova).
+Fechada, a ilha dá prioridade ao conteúdo ativo: capa e barras de som da música, temporizador ou Pomodoro, cronômetro, contagem para o próximo compromisso ou indicador de tela acordada. Mudanças de volume e avisos também têm prioridade.
+
+### Relógio opcional quando está ociosa
+
+Quando não há nenhuma atividade ou aviso para mostrar, a ilha fechada pode exibir a hora local. O relógio vem **ligado por padrão**. Você pode ativá-lo ou desativá-lo em **Configurações → Avisos → Mostrar a hora quando nada mais estiver sendo exibido**. Ele segue a preferência de 12/24 horas do Cinnamon e atualiza automaticamente.
+
+O relógio desaparece enquanto houver música, temporizador, Pomodoro, cronômetro, contagem de evento, indicador de tela acordada, mudança de volume ou aviso. Ele volta quando a ilha fica ociosa.
+
+### Prateleira de arquivos
+
+A aba Arquivos é uma prateleira de arrastar e soltar. Arraste um arquivo para a ilha para abrir a aba; depois, você pode abrir, arrastar para fora ou remover itens. A prateleira precisa que sua janela auxiliar esteja conectada à sessão gráfica X11. Se essa janela não estiver disponível, a extensão mantém a área de entrada da ilha intacta e avisa que a prateleira está indisponível, em vez de deixar os cliques passarem para os ícones da área de trabalho. A extensão faz uma única tentativa controlada de recuperação do motor por carregamento; ela não fica reiniciando o serviço continuamente.
 
 ## Requisitos
 
@@ -60,14 +70,23 @@ Depois ative "Cinnamon Island" em Configurações do Sistema → Extensões. A i
 
 **Pelo arquivo .zip** (só para o seu usuário): extraia `cinnamon-island@rovillela.zip` em `~/.local/share/cinnamon/extensions/` e ative "Cinnamon Island" em Configurações do Sistema → Extensões.
 
-**Para desenvolver**: clone o projeto e rode `./install.sh`. Ele liga a pasta do projeto ao Cinnamon e instala o motor como serviço do usuário; rode de novo depois de cada mudança. `./install.sh --remove` desfaz.
+**Para desenvolver**: baixe ou clone o projeto, extraia os arquivos e rode `./install.sh` como seu usuário normal, já conectado à área de trabalho. **Não use `sudo`**: o instalador usa o D-Bus da sua sessão e `systemctl --user`. Ele liga a pasta do projeto ao Cinnamon e instala o motor como serviço do usuário. Rode novamente depois de mudanças no motor. Para mudanças somente na extensão, `./install.sh --island-only` recarrega a interface sem reiniciar o motor. `./install.sh --remove` desfaz a instalação de desenvolvimento.
+
+Para montar os pacotes, instale as ferramentas de compilação e rode:
+
+```bash
+sudo apt install dpkg gettext zip
+./package.sh
+```
+
+Os arquivos são criados em `dist/`, incluindo `dist/cinnamon-island_0.1.0_all.deb` (a versão vem de `extension/cinnamon-island@rovillela/metadata.json`), o ZIP da extensão e a estrutura de pastas para o Cinnamon Spices. Para instalar o pacote Debian criado localmente, use `sudo apt install ./dist/cinnamon-island_0.1.0_all.deb`.
 
 ## Como usar
 
 - Passe o mouse na ilha para abrir; ela recolhe quando o mouse sai. Super+I abre e fixa, e aí as setas e os números do teclado trocam de aba.
 - As bolinhas dos lados são as abas. A rodinha do mouse troca de aba, ou mexe no controle que estiver embaixo do ponteiro (barra, régua, lista).
 - O alfinete, no canto de baixo à esquerda, mantém a ilha aberta. A engrenagem, à direita, abre as configurações.
-- Arraste um arquivo para a ilha fechada e ela abre na aba Arquivos.
+- Arraste um arquivo para a ilha fechada e ela abre na aba Arquivos. A prateleira só funciona enquanto a janela do motor estiver conectada à sessão gráfica.
 
 ## Privacidade e segurança
 
@@ -80,7 +99,7 @@ A ilha tem duas partes. O **motor** (`engine/`, em Python) lê o sistema e expõ
 - [PLAN.md](PLAN.md) (em inglês): o que está pronto, as decisões e seus motivos, os limites conhecidos e o que pode vir depois.
 - [CLAUDE.md](CLAUDE.md) (em inglês): regras e particularidades para quem mexe no código. O projeto foi escrito com a ajuda do Claude Code, e esse arquivo é o que ele lê antes de trabalhar.
 
-`./package.sh` monta em `dist/` o .zip da extensão (com o motor dentro), a pasta no formato da loja do Cinnamon e o .deb.
+O pacote Debian instala a extensão e o motor Python no sistema e inclui a unidade de serviço systemd do usuário. Este README e as informações de segurança ficam em `/usr/share/doc/cinnamon-island/` dentro do pacote.
 
 ## Contribuir
 

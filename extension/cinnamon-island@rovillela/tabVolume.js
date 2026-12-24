@@ -1,5 +1,5 @@
-const { Clutter, Gio, GLib, Pango, St } = imports.gi;
-const { _, scrollStep, COLORS, css, makeDot } = require('./util');
+const { Clutter, GLib, Pango, St } = imports.gi;
+const { _, scrollStep, COLORS, css, makeDot, themedName } = require('./util');
 const { Slider } = require('./slider');
 
 function volumeIcon(volume, muted) {
@@ -82,7 +82,7 @@ class Channel {
         this.actor.add_child(this._mute);
     }
 
-    // `icon` is an icon name or a Gio.Icon; `tint` says whether it takes the
+    // `icon` is an icon name; `tint` says whether it takes the
     // colour of the channel (program icons keep their own colours).
     update(volume, muted, icon, name, tint) {
         if (typeof icon === 'string')
@@ -235,9 +235,7 @@ class VolumeTab {
             if (app) {
                 // The icon of the program, with fallbacks in case the theme
                 // has none.
-                let icon = new Gio.ThemedIcon({
-                    names: [app.icon, app.icon.toLowerCase(), 'audio-x-generic-symbolic'].filter(n => n),
-                });
+                let icon = themedName([app.icon, app.icon.toLowerCase(), 'audio-x-generic-symbolic'].filter(n => n));
                 slot.channel.update(app.volume, app.muted, icon, shortAppName(app.name), false);
             }
         });

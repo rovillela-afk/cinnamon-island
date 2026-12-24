@@ -1,5 +1,5 @@
 const { Clutter, Gio, GLib, Pango, St } = imports.gi;
-const { _ } = require('./util');
+const { _, themedName } = require('./util');
 const { coverStyle } = require('./tabMusic');
 
 const ICON_SIZE = 40;
@@ -69,12 +69,14 @@ class FilesTab {
     }
 
     update(state) {
-        this._empty.visible = !state;
-        this._empty.text = _("The Cinnamon Island engine is not running");
-        this._column.visible = !!state;
-        this._help.visible = !!state && state.files.length > 0;
-        this._clear.visible = !!state && state.files.length > 0;
-        if (!state)
+        let available = !!state && state.window;
+        this._empty.visible = !available;
+        this._empty.text = state ?
+            _("Files shelf is unavailable") : _("The Cinnamon Island engine is not running");
+        this._column.visible = available;
+        this._help.visible = available && state.files.length > 0;
+        this._clear.visible = available && state.files.length > 0;
+        if (!available)
             return;
 
         this._hint.visible = state.files.length === 0;
@@ -130,7 +132,11 @@ class FilesTab {
             } else {
                 picture = new St.Icon({ icon_size: ICON_SIZE });
                 try {
-                    picture.gicon = Gio.Icon.new_for_string(file.icon);
+                    let icon = Gio.Icon.new_for_string(file.icon);
+                    if (icon instanceof Gio.ThemedIcon)
+                        picture.icon_name = themedName(icon.get_names());
+                    else
+                        picture.gicon = icon;
                 } catch (e) {
                     picture.icon_name = 'text-x-generic';
                 }

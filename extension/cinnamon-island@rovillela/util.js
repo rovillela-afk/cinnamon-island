@@ -1,4 +1,4 @@
-const { Clutter, Gio, GLib } = imports.gi;
+const { Clutter, Gio, GLib, Gtk } = imports.gi;
 const Gettext = imports.gettext;
 
 const UUID = 'cinnamon-island@rovillela';
@@ -14,6 +14,14 @@ let locale = 'en';
 
 function getLocale() {
     return locale;
+}
+
+// Pick the first icon name available in the current theme or its parents.
+// Gio.ThemedIcon tries all names in each theme before checking inherited themes,
+// so a generic icon in the current theme can hide a better inherited fallback.
+function themedName(names) {
+    let theme = Gtk.IconTheme.get_default();
+    return names.find(name => theme.has_icon(name)) || names[0];
 }
 
 // Where the compiled translations live: next to the system ones when the
@@ -206,4 +214,4 @@ function rollSwitch(oldActor, newActor, direction, animate, onDone = null) {
     });
 }
 
-module.exports = { UUID, _, lerp, bindTranslations, setLanguage, getLocale, scrollStep, COLORS, css, makeDot, rollSwitch, resetRoll };
+module.exports = { UUID, _, lerp, bindTranslations, setLanguage, getLocale, scrollStep, themedName, COLORS, css, makeDot, rollSwitch, resetRoll };

@@ -105,6 +105,7 @@
             "type": "section",
             "title": "Shown on the closed island",
             "keys": [
+                "closed-clock",
                 "notice-downloads",
                 "notice-events",
                 "notice-devices",
@@ -265,6 +266,11 @@
         "default": "",
         "description": "Calendar link (iCal)",
         "tooltip": "A web link that lets Cinnamon Island read your events. In Google Calendar: Settings > your calendar > Secret address in iCal format. It starts with https://"
+    },
+    "closed-clock": {
+        "type": "switch",
+        "default": true,
+        "description": "Show the time when nothing else is displayed"
     },
     "notice-downloads": {
         "type": "switch",

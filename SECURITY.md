@@ -23,7 +23,7 @@ Every download has a timeout and a size cap, and only `http` and `https` address
 | Extension settings | `~/.config/cinnamon/spices/cinnamon-island@rovillela/` | Includes the calendar link |
 | Covers and lyrics | `~/.cache/cinnamon-island/` | Safe to delete at any time |
 
-These exist in memory only and are gone when the engine stops: the clipboard history, the notification inbox and the sound measured for the wave bars.
+These exist in memory only and are gone when the engine stops: the clipboard history, the notification inbox and the sound measured for the wave bars. The optional closed-island clock reads the local system time and Cinnamon's clock-format preference; it is not saved or sent over the network.
 
 ## Things to be aware of
 

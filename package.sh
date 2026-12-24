@@ -43,6 +43,9 @@ mkdir -p "$DEB/DEBIAN" "$DEB/usr/share/cinnamon/extensions" "$DEB/usr/lib/system
 cp -r "$ROOT/extension/$UUID" "$DEB/usr/share/cinnamon/extensions/"
 copy_engine "$DEB/usr/lib/python3/dist-packages/cinnamon_island_engine"
 cp "$ROOT/LICENSE" "$DEB/usr/share/doc/cinnamon-island/copyright"
+cp "$ROOT/README.md" "$DEB/usr/share/doc/cinnamon-island/README.md"
+cp "$ROOT/README.pt-BR.md" "$DEB/usr/share/doc/cinnamon-island/README.pt-BR.md"
+cp "$ROOT/SECURITY.md" "$DEB/usr/share/doc/cinnamon-island/SECURITY.md"
 # Translations for the settings window.
 for po in "$ROOT/extension/$UUID"/po/*.po; do
     language="$(basename "$po" .po)"
@@ -76,6 +79,10 @@ Description: Dynamic island for the Cinnamon desktop
  tools.
 END
 # No install scripts: the island itself starts the engine service.
+# Some shared build filesystems inherit setgid on new directories; dpkg-deb
+# rejects that bit on DEBIAN, so normalize its mode before packaging.
+chmod 0755 "$DEB/DEBIAN"
+chmod g-s "$DEB/DEBIAN"
 dpkg-deb --root-owner-group --build "$DEB" "$DIST/cinnamon-island_${VERSION}_all.deb" >/dev/null
 rm -rf "$DEB"
 

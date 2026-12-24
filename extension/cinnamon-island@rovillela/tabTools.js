@@ -1,5 +1,5 @@
-const { Clutter, Gio, GLib, St } = imports.gi;
-const { _, COLORS, css } = require('./util');
+const { Clutter, GLib, St } = imports.gi;
+const { _, COLORS, css, themedName } = require('./util');
 
 // "Keep awake" durations the button cycles through on each click, in minutes
 // (0 = until turned off); after the last one, it turns off.
@@ -18,7 +18,7 @@ function formatRemaining(seconds) {
 class Tile {
     constructor(iconNames, title, onClick) {
         this._icon = new St.Icon({
-            gicon: new Gio.ThemedIcon({ names: iconNames.concat(['applications-utilities-symbolic']) }),
+            icon_name: themedName(iconNames.concat(['applications-utilities-symbolic'])),
             icon_size: 22,
             x_align: Clutter.ActorAlign.CENTER,
         });

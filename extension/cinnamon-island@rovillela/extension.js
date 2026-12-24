@@ -1,7 +1,7 @@
 const { Clutter, Gio, GLib, St } = imports.gi;
 const Main = imports.ui.main;
 const Settings = imports.ui.settings;
-const { UUID, _, lerp, bindTranslations, setLanguage, scrollStep, COLORS, rollSwitch, resetRoll } = require('./util');
+const { UUID, _, lerp, bindTranslations, setLanguage, scrollStep, themedName, COLORS, rollSwitch, resetRoll } = require('./util');
 const { EngineClient } = require('./engine');
 const { MusicTab } = require('./tabMusic');
 const { VolumeTab, OUTPUT_ICONS, outputLabel } = require('./tabVolume');
@@ -304,6 +304,8 @@ class Island {
         this.settings.bind('notice-downloads', 'noticeDownloads', () => this._configureNotices());
         this.settings.bind('notice-devices', 'noticeDevices', () => this._configureNotices());
         this.settings.bind('notice-events', 'noticeEvents', () => this._configureNotices());
+        this.settings.bind('closed-clock', 'closedClock', () => this._collapsed.setIdleClockEnabled(this.closedClock));
+        this._collapsed.setIdleClockEnabled(this.closedClock);
         this.settings.bind('notice-notifications', 'noticeNotifications', () => {
             this._configureNotices();
             this._syncTabs();
@@ -462,7 +464,7 @@ class Island {
     _addTab(name, title, iconName, tab, source = name) {
         // The orb of the tab; the icon has fallbacks for incomplete themes.
         let icon = new St.Icon({
-            gicon: new Gio.ThemedIcon({ names: [iconName, 'computer-symbolic', 'applications-system-symbolic'] }),
+            icon_name: themedName([iconName, 'computer-symbolic', 'applications-system-symbolic']),
             icon_size: 14,
         });
         let button = new St.Button({ style_class: 'island-orb', child: icon });
@@ -576,7 +578,8 @@ class Island {
     _syncShelf() {
         let shelf = this._tabs.Files.tab.shelf;
         let rect = null;
-        if (this._progress === 1 && this._activeTab === 'Files' && shelf.visible && this._engine.state.Files) {
+        if (this._progress === 1 && this._activeTab === 'Files' && shelf.visible &&
+            this._engine.state.Files && this._engine.state.Files.window) {
             let [x, y] = shelf.get_transformed_position();
             let [w, h] = shelf.get_transformed_size();
             if (w > 0 && h > 0)

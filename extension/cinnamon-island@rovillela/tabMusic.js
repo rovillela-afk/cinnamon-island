@@ -1,5 +1,5 @@
-const { Cinnamon, Clutter, Gio, GLib, Pango, St } = imports.gi;
-const { _, scrollStep, COLORS, css, makeDot } = require('./util');
+const { Cinnamon, Clutter, GLib, Pango, St } = imports.gi;
+const { _, scrollStep, COLORS, css, makeDot, themedName } = require('./util');
 const { Slider } = require('./slider');
 
 function formatTime(microseconds) {
@@ -308,7 +308,7 @@ class MusicTab {
 
         let key = programKey(state.player_id);
         this._sourceName.text = state.player;
-        this._sourceIcon.gicon = new Gio.ThemedIcon({ names: [key, key + '-symbolic', 'audio-x-generic-symbolic'] });
+        this._sourceIcon.icon_name = themedName([key, key + '-symbolic', 'audio-x-generic-symbolic']);
         this._progressColor = programColor(state.player_id, state.player);
         this._syncVolume();
 

@@ -16,6 +16,9 @@ class EngineClient {
     constructor(extensionDir) {
         this._bundledEngine = extensionDir + '/engine';
         this._process = null;
+        this._serviceEngine = true;
+        this._filesRestartAttempted = false;
+        this._restartRequested = false;
         this.state = {};
         this.connected = false;
         this._bus = Gio.DBus.session;
@@ -58,12 +61,15 @@ class EngineClient {
             global.logError('Cinnamon Island: invalid state for tab ' + tab + ': ' + e);
             return;
         }
+        if (tab === 'Files' && this.state.Files.window === false)
+            this._recoverFilesWindow();
         this.emit('changed', tab);
     }
 
     _onAppeared() {
         this.connected = true;
         this._startRequested = false;
+        this._restartRequested = false;
         this.emit('connected');
         for (let tab of TABS) {
             this._bus.call(
@@ -80,7 +86,7 @@ class EngineClient {
     }
 
     _startEngine() {
-        if (this._process || this._startRequested || this._checking)
+        if (this._process || this._startRequested || this._checking || this._restartRequested)
             return;
         // Is the engine shipped inside the extension? (Asked without blocking.)
         this._checking = true;
@@ -98,19 +104,63 @@ class EngineClient {
         });
     }
 
+    _runSystemctl(args, callback) {
+        let command = ['systemctl', '--user'].concat(args);
+        try {
+            let process = Gio.Subprocess.new(command, Gio.SubprocessFlags.NONE);
+            process.wait_check_async(null, (subprocess, result) => {
+                let success = false;
+                try {
+                    subprocess.wait_check_finish(result);
+                    success = true;
+                } catch (e) {
+                    global.logError('Cinnamon Island: ' + command.join(' ') + ' failed: ' + e);
+                }
+                if (callback)
+                    callback(success);
+            });
+        } catch (e) {
+            global.logError('Cinnamon Island: could not run ' + command.join(' ') + ': ' + e);
+            if (callback)
+                callback(false);
+        }
+    }
+
+    _recoverFilesWindow() {
+        if (!this._serviceEngine || this._filesRestartAttempted || this._destroyed)
+            return;
+        this._filesRestartAttempted = true;
+        this._restartRequested = true;
+        this._runSystemctl(['import-environment', 'DISPLAY', 'XAUTHORITY'], imported => {
+            if (!imported || this._destroyed) {
+                this._restartRequested = false;
+                return;
+            }
+            this._runSystemctl(['restart', 'cinnamon-island-engine.service'], restarted => {
+                // Keep the guard set until the restarted engine owns the bus
+                // name again; its disappearance must not trigger another start.
+                if (!restarted) {
+                    this._restartRequested = false;
+                    global.logError('Cinnamon Island: could not restart the engine after the Files window was unavailable');
+                }
+            });
+        });
+    }
+
     _launchEngine(bundled) {
         if (this._process || this._startRequested)
             return;
+        this._serviceEngine = !bundled;
         if (!bundled) {
             // The service does not start by itself at login: the Cinnamon
             // session does not activate the systemd graphical-session.target.
-            // The island is what starts the engine, when it loads.
+            // Import the graphical session variables before starting it.
             this._startRequested = true;
-            try {
-                Gio.Subprocess.new(['systemctl', '--user', 'start', 'cinnamon-island-engine.service'], Gio.SubprocessFlags.NONE);
-            } catch (e) {
-                global.logError('Cinnamon Island: could not start the engine service: ' + e);
-            }
+            this._runSystemctl(['import-environment', 'DISPLAY', 'XAUTHORITY'], () => {
+                if (this._destroyed || this.connected)
+                    return;
+                this._runSystemctl(['start', 'cinnamon-island-engine.service']);
+            });
             return;
         }
         try {
@@ -127,7 +177,8 @@ class EngineClient {
 
     _onVanished() {
         this.connected = false;
-        this._startEngine();
+        if (!this._restartRequested)
+            this._startEngine();
         for (let tab of TABS) {
             this.state[tab] = null;
             this.emit('changed', tab);
