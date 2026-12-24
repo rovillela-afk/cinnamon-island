@@ -12,6 +12,7 @@ everything. Opening it or dragging it out does not remove it.
 """
 import json
 import os
+import sys
 
 import gi
 gi.require_version('Gtk', '3.0')
@@ -91,7 +92,7 @@ class Files(Service):
             })
         self.set_state({'files': files, 'cell': CELL, 'close': CLOSE, 'hover': self._hover,
                         'over_close': self._over_close, 'drop': self._dropping,
-                        'drags': self._drags})
+                        'drags': self._drags, 'window': self._window is not None})
 
     def _save(self):
         try:
@@ -139,35 +140,41 @@ class Files(Service):
 
     def _build_window(self):
         if Gdk.Display.get_default() is None:
+            print('cinnamon-island-engine: WARNING: Files shelf window unavailable: no display',
+                  file=sys.stderr)
             return  # no display (e.g. engine started outside the graphical session)
-        window = Gtk.Window(type=Gtk.WindowType.POPUP)
-        window.set_app_paintable(True)
-        visual = window.get_screen().get_rgba_visual()
-        if visual:
-            window.set_visual(visual)
-        window.add_events(
-            Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
-            Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK |
-            Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.SCROLL_MASK)
-        window.connect('draw', self._on_draw)
-        window.connect('enter-notify-event', lambda *a: self._set_hover(True))
-        window.connect('leave-notify-event', lambda *a: self._set_hover(False))
-        window.connect('button-press-event', self._on_press)
-        window.connect('motion-notify-event', self._on_motion)
-        window.connect('button-release-event', self._on_release)
-        window.connect('scroll-event', self._on_scroll)
+        try:
+            window = Gtk.Window(type=Gtk.WindowType.POPUP)
+            window.set_app_paintable(True)
+            visual = window.get_screen().get_rgba_visual()
+            if visual:
+                window.set_visual(visual)
+            window.add_events(
+                Gdk.EventMask.BUTTON_PRESS_MASK | Gdk.EventMask.BUTTON_RELEASE_MASK |
+                Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.ENTER_NOTIFY_MASK |
+                Gdk.EventMask.LEAVE_NOTIFY_MASK | Gdk.EventMask.SCROLL_MASK)
+            window.connect('draw', self._on_draw)
+            window.connect('enter-notify-event', lambda *a: self._set_hover(True))
+            window.connect('leave-notify-event', lambda *a: self._set_hover(False))
+            window.connect('button-press-event', self._on_press)
+            window.connect('motion-notify-event', self._on_motion)
+            window.connect('button-release-event', self._on_release)
+            window.connect('scroll-event', self._on_scroll)
 
-        target = [Gtk.TargetEntry.new(URI_TARGET, 0, 0)]
-        # Only COPY and LINK: with MOVE, the source program could delete the
-        # file after "moving" it to the shelf.
-        window.drag_dest_set(Gtk.DestDefaults.ALL, target, Gdk.DragAction.COPY | Gdk.DragAction.LINK)
-        window.connect('drag-motion', lambda *a: self._set_dropping(True))
-        window.connect('drag-leave', lambda *a: self._set_dropping(False))
-        window.connect('drag-data-received', self._on_data_received)
-        window.connect('drag-data-get', self._on_data_get)
-        window.connect('drag-failed', self._on_drag_failed)
-        window.connect('drag-end', self._on_drag_end)
-        self._window = window
+            target = [Gtk.TargetEntry.new(URI_TARGET, 0, 0)]
+            # Only COPY and LINK: with MOVE, the source program could delete the
+            # file after "moving" it to the shelf.
+            window.drag_dest_set(Gtk.DestDefaults.ALL, target, Gdk.DragAction.COPY | Gdk.DragAction.LINK)
+            window.connect('drag-motion', lambda *a: self._set_dropping(True))
+            window.connect('drag-leave', lambda *a: self._set_dropping(False))
+            window.connect('drag-data-received', self._on_data_received)
+            window.connect('drag-data-get', self._on_data_get)
+            window.connect('drag-failed', self._on_drag_failed)
+            window.connect('drag-end', self._on_drag_end)
+            self._window = window
+        except Exception as error:
+            print('cinnamon-island-engine: WARNING: could not create Files shelf window: %s' % error,
+                  file=sys.stderr)
 
     @staticmethod
     def _on_draw(window, cr):

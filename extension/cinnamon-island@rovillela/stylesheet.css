@@ -863,6 +863,10 @@
     font-weight: bold;
 }
 
+.island-mini-idle-clock {
+    color: rgba(255, 255, 255, 0.9);
+}
+
 /* Coloured dot that marks the active item */
 .island-dot {
     width: 6px;

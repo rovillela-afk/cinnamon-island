@@ -1,5 +1,5 @@
-const { Clutter, Gio, GLib, St } = imports.gi;
-const { _, COLORS, css, scrollStep, rollSwitch, resetRoll } = require('./util');
+const { Clutter, GLib, St } = imports.gi;
+const { _, COLORS, css, scrollStep, rollSwitch, resetRoll, themedName } = require('./util');
 const { PomodoroTab, formatClock } = require('./tabPomodoro');
 const { Ruler } = require('./ruler');
 
@@ -188,7 +188,7 @@ class TimeTab {
     _add(name, title, iconName, view) {
         let box = new St.BoxLayout({ style_class: 'island-output-box' });
         box.add_child(new St.Icon({
-            gicon: new Gio.ThemedIcon({ names: [iconName, 'alarm-symbolic'] }),
+            icon_name: themedName([iconName, 'alarm-symbolic']),
             icon_size: 13,
         }));
         box.add_child(new St.Label({ text: title, y_align: Clutter.ActorAlign.CENTER }));

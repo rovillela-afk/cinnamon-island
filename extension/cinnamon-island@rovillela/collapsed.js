@@ -1,5 +1,5 @@
 const { Clutter, Gio, GLib, Pango, St } = imports.gi;
-const { _, COLORS, css } = require('./util');
+const { _, COLORS, css, themedName } = require('./util');
 const { coverStyle } = require('./tabMusic');
 const { volumeIcon } = require('./tabVolume');
 const { phaseColor, formatClock } = require('./tabPomodoro');
@@ -25,6 +25,7 @@ const NOTICE_SHORT_MS = 1400;
 const COUNTDOWN_WINDOW_MIN = 60;
 const EVENT_NOTICE_MIN = 10;
 const COUNTDOWN_REFRESH_MS = 20000;
+const IDLE_CLOCK_REFRESH_MS = 5000;
 
 // What the island shows while collapsed.
 //
@@ -61,6 +62,10 @@ class Collapsed {
         this._waveTimer = 0;
         this._flashTimer = 0;
         this._volume = 0;
+        this._showIdleClock = false;
+        this._idleClockTimer = 0;
+        this._interfaceSettings = new Gio.Settings({ schema_id: 'org.cinnamon.desktop.interface' });
+        this._clockFormatChangedId = this._interfaceSettings.connect('changed::clock-use-24h', () => this._updateIdleClock());
 
         this._music = new St.BoxLayout({ style_class: 'island-mini', x_expand: true, y_expand: true, visible: false });
         this._cover = new St.Widget({
@@ -85,7 +90,7 @@ class Collapsed {
         // "Keep awake" is on: a cup and the time left.
         this._awakeBox = new St.BoxLayout({ style_class: 'island-mini-countdown', y_align: Clutter.ActorAlign.CENTER, visible: false });
         this._awakeBox.add_child(new St.Icon({
-            gicon: new Gio.ThemedIcon({ names: ['my-caffeine-on-symbolic', 'preferences-desktop-screensaver-symbolic'] }),
+            icon_name: themedName(['my-caffeine-on-symbolic', 'preferences-desktop-screensaver-symbolic']),
             icon_size: 12,
             style: 'color: ' + css(COLORS.amber) + ';',
         }));
@@ -117,6 +122,16 @@ class Collapsed {
         this._noticeBox.add_child(this._noticeIcon);
         this._noticeBox.add_child(this._noticeLabel);
         this.actor.add_child(this._noticeBox);
+
+        // The time of day is a quiet fallback: active island content always
+        // takes priority and hides it.
+        this._idleClock = new St.Label({
+            style_class: 'island-mini-clock island-mini-idle-clock',
+            x_align: Clutter.ActorAlign.CENTER,
+            y_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        this.actor.add_child(this._idleClock);
     }
 
     // Queues a notice. `notice` has `icon`, `text` and, optionally, `color`
@@ -160,7 +175,7 @@ class Collapsed {
         if (notice.icon && notice.icon.startsWith('/'))
             this._noticeIcon.gicon = new Gio.FileIcon({ file: Gio.File.new_for_path(notice.icon) });
         else
-            this._noticeIcon.gicon = new Gio.ThemedIcon({ names: [notice.icon, 'dialog-information-symbolic'] });
+            this._noticeIcon.icon_name = themedName([notice.icon, 'dialog-information-symbolic'].filter(name => name));
         this._noticeIcon.set_style(notice.color ? 'color: ' + css(notice.color) + ';' : null);
         this._noticeLabel.text = notice.text;
         this._startNoticeTimer(this._queue.length > 0 ? NOTICE_SHORT_MS : NOTICE_MS);
@@ -211,6 +226,30 @@ class Collapsed {
     setEventsEnabled(enabled) {
         this._showEvents = enabled;
         this._sync();
+    }
+
+    setIdleClockEnabled(enabled) {
+        this._showIdleClock = !!enabled;
+        if (this._showIdleClock) {
+            this._updateIdleClock();
+            if (!this._idleClockTimer) {
+                this._idleClockTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, IDLE_CLOCK_REFRESH_MS, () => {
+                    this._updateIdleClock();
+                    return GLib.SOURCE_CONTINUE;
+                });
+            }
+        } else if (this._idleClockTimer) {
+            GLib.source_remove(this._idleClockTimer);
+            this._idleClockTimer = 0;
+        }
+        this._sync();
+    }
+
+    _updateIdleClock() {
+        if (!this._idleClock)
+            return;
+        let format = this._interfaceSettings.get_boolean('clock-use-24h') ? '%H:%M' : '%I:%M %p';
+        this._idleClock.text = GLib.DateTime.new_now_local().format(format);
     }
 
     // Receives the engine state that carries the events (the same one as
@@ -356,6 +395,7 @@ class Collapsed {
         this._countdown.visible = !!next && !this._hasPomodoro;
         this._awakeBox.visible = awake;
         this._cover.visible = !!this._hasMusic && !this._hasPomodoro && !next && !awake;
+        this._idleClock.visible = this._showIdleClock && !flashing && !noticing && !this._music.visible;
         let controls = this._hoverControls && !!this._hasMusic;
         this._waves.visible = !!this._hasMusic && !controls;
         this._playIcon.visible = controls;
@@ -449,11 +489,13 @@ class Collapsed {
             GLib.source_remove(this._waveTimer);
         if (this._flashTimer)
             GLib.source_remove(this._flashTimer);
-        for (let id of [this._noticeTimer, this._countdownTimer]) {
+        for (let id of [this._noticeTimer, this._countdownTimer, this._idleClockTimer]) {
             if (id)
                 GLib.source_remove(id);
         }
-        this._waveTimer = this._flashTimer = this._noticeTimer = this._countdownTimer = 0;
+        if (this._clockFormatChangedId)
+            this._interfaceSettings.disconnect(this._clockFormatChangedId);
+        this._waveTimer = this._flashTimer = this._noticeTimer = this._countdownTimer = this._idleClockTimer = 0;
     }
 }
 

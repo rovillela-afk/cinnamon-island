@@ -16,7 +16,7 @@ A dynamic island for the Cinnamon desktop: a glass notch on the screen edge that
 - **Tools**: keep the screen awake, colour picker, screenshots, copy text from the screen and a camera mirror
 - **Notifications** (off by default): an inbox for the system notifications
 
-While closed, the island shows the album cover and wave bars of the music, the time of the clock, the countdown to the next event and short notices.
+While closed, the island gives priority to active content: music cover and wave bars, a timer or Pomodoro, a stopwatch, an upcoming-event countdown or a keep-awake indicator. Volume changes and notices take priority too. When nothing else is visible, an optional idle clock shows the local time. It is on by default, follows Cinnamon's 12/24-hour preference and can be turned off in Settings → Notices.
 
 ## Requirements
 

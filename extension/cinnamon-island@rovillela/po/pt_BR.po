@@ -27,6 +27,9 @@ msgstr "Nenhuma saída de áudio encontrada"
 msgid "The Cinnamon Island engine is not running"
 msgstr "O motor do Cinnamon Island não está rodando"
 
+msgid "Files shelf is unavailable"
+msgstr "A prateleira de arquivos está indisponível"
+
 msgid "A glass notch on the screen edge that expands into tabs on hover (dynamic island for Cinnamon)"
 msgstr "Um notch de vidro na borda da tela que expande em abas ao passar o mouse (dynamic island para o Cinnamon)"
 
@@ -356,6 +359,9 @@ msgstr "Avisos"
 
 msgid "Shown on the closed island"
 msgstr "Aparecem na ilha fechada"
+
+msgid "Show the time when nothing else is displayed"
+msgstr "Mostrar o horário quando nada mais estiver sendo exibido"
 
 msgid "A download finished"
 msgstr "Um download terminou"

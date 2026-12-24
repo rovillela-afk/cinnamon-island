@@ -29,7 +29,17 @@ A dynamic island for the Cinnamon desktop: a glass notch on the screen edge that
 
 ![The closed island, with the album cover and the wave bars](screenshots/closed.png)
 
-While closed, the island shows the album cover and wave bars of the music, the time of the clock, the countdown to the next event and short notices (download finished, microphone muted, new notification).
+While closed, the island gives priority to active content: the music cover and sound bars, a timer or Pomodoro, the stopwatch, an upcoming-event countdown or the keep-awake indicator. Volume changes and notices take priority too.
+
+### Optional idle clock
+
+When no activity or notice needs the space, the closed island can show the local time. The clock is **enabled by default**. You can turn it on or off in **Settings → Notices → Show the time when nothing else is displayed**. It follows Cinnamon's 12/24-hour preference and refreshes automatically.
+
+The idle clock hides while music, a timer, Pomodoro, the stopwatch, an event countdown, keep-awake, a volume flash or a notice is visible. It returns when the island is idle again.
+
+### Files shelf
+
+The Files tab is a drag-and-drop shelf. Drag a file onto the island to open the tab, then open, drag out or remove items from the shelf. The shelf needs its helper window to connect to your graphical X11 session. If that window is unavailable, the extension keeps the island's input area intact and reports that the shelf is unavailable instead of letting clicks pass through to desktop icons. The extension makes one guarded recovery attempt for the engine during a load; it does not continually restart the engine.
 
 ## Requirements
 
@@ -60,14 +70,23 @@ Then enable "Cinnamon Island" in System Settings → Extensions. The island star
 
 **From the .zip file** (your user only): extract `cinnamon-island@rovillela.zip` into `~/.local/share/cinnamon/extensions/` and enable "Cinnamon Island" in System Settings → Extensions.
 
-**For development**: clone the project and run `./install.sh`. It links the project folder into Cinnamon and installs the engine as a user service; run it again after every change. `./install.sh --remove` undoes it.
+**For development**: download or clone the project, extract it, and run `./install.sh` as your normal logged-in desktop user. **Do not run it with `sudo`**: the installer uses your session's user D-Bus and `systemctl --user`. It links the project folder into Cinnamon and installs the engine as a user service. Run it again after engine changes. For extension-only changes, `./install.sh --island-only` reloads the interface without restarting the engine. `./install.sh --remove` undoes the development installation.
+
+To build the packages yourself, install the build tools and run the packaging script:
+
+```bash
+sudo apt install dpkg gettext zip
+./package.sh
+```
+
+The script writes its results to `dist/`, including `dist/cinnamon-island_0.1.0_all.deb` (the version comes from `extension/cinnamon-island@rovillela/metadata.json`), the installable extension ZIP and the Cinnamon Spices folder layout. Install the locally built Debian package with `sudo apt install ./dist/cinnamon-island_0.1.0_all.deb`.
 
 ## How to use
 
 - Hover over the island to open it; it collapses when the mouse leaves. Super+I opens and pins it, and then the arrow and number keys switch tabs.
 - The orbs on the sides are the tabs. The mouse wheel switches tabs, or changes the control under the pointer (bar, ruler, list).
 - The pin, in the bottom left corner, keeps the island open. The gear, on the right, opens the settings.
-- Drag a file onto the closed island and it opens on the Files tab.
+- Drag a file onto the closed island and it opens on the Files tab. The shelf is available only while its engine window is connected to the graphical session.
 
 ## Privacy and security
 
@@ -80,7 +99,7 @@ The island has two halves. The **engine** (`engine/`, in Python) reads the syste
 - [PLAN.md](PLAN.md): what is done, the decisions and their reasons, the known limits and what may come next.
 - [CLAUDE.md](CLAUDE.md): rules and quirks for anyone touching the code. The project was written with the help of Claude Code, and that file is what it reads before working.
 
-`./package.sh` builds in `dist/` the extension .zip (with the engine inside), the folder in the Cinnamon store layout and the .deb.
+The Debian package installs the extension and Python engine system-wide and provides a systemd user-service unit. The package includes this README and the security notes under `/usr/share/doc/cinnamon-island/`.
 
 ## Contributing
 

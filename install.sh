@@ -49,6 +49,13 @@ systemctl --user daemon-reload
 # timer and the clipboard history are kept. Use it when only the extension
 # changed.
 if [ "$1" != "--island-only" ]; then
+    # GTK needs the graphical session environment in the user service manager.
+    # XAUTHORITY is optional on some X11 setups; only import it when present.
+    session_vars=(DISPLAY)
+    if [ "${XAUTHORITY+x}" = x ]; then
+        session_vars+=(XAUTHORITY)
+    fi
+    systemctl --user import-environment "${session_vars[@]}"
     systemctl --user restart "$SERVICE"
 fi
 

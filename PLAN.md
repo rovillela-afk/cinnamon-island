@@ -35,7 +35,7 @@ The engine is a user service (`cinnamon-island-engine.service`) when installed f
 
 ### The closed island
 
-Depending on what is going on, it shows: the cover and wave bars of the music (the bars follow the real sound), the time of the timer, the Pomodoro or the stopwatch, the countdown to the next event, the "keep awake" time and a bar when the volume changes. It also shows notices for a few seconds: download finished, microphone on or muted, Bluetooth accessory connected or low on battery, link cleaned, system notification.
+Depending on what is going on, it shows: the cover and wave bars of the music (the bars follow the real sound), the time of the timer, the Pomodoro or the stopwatch, the countdown to the next event, the "keep awake" time and a bar when the volume changes. When none of those is visible, an optional idle clock shows the local time (on by default). It follows Cinnamon's 12/24-hour preference. Music, timers, Pomodoro, stopwatch, event countdowns, keep-awake, volume flashes and notices take priority and hide the idle clock. Notices appear for a few seconds: download finished, microphone on or muted, Bluetooth accessory connected or low on battery, link cleaned, system notification.
 
 ### The tabs
 
@@ -55,7 +55,7 @@ Depending on what is going on, it shows: the cover and wave bars of the music (t
 
 ### Settings, language and packages
 
-- Settings use Cinnamon's own window, in pages (General, Tabs, Pomodoro, Agenda, Notices). The order of the tabs and which ones show are adjustable; Volume always shows.
+- Settings use Cinnamon's own window, in pages (General, Tabs, Pomodoro, Agenda, Notices). The order of the tabs and which ones show are adjustable; Volume always shows. The Notices page has an optional "Show the time when nothing else is displayed" switch for the closed-island clock (on by default).
 - English and Brazilian Portuguese. Texts are English in the code and the translation lives in `po/pt_BR.po`.
 - `./package.sh` builds the extension .zip with the engine inside, the folder in the Cinnamon store layout and the .deb.
 
@@ -67,7 +67,10 @@ Depending on what is going on, it shows: the cover and wave bars of the music (t
 | Logic in the engine, drawing in the extension | Cinnamon extensions are JavaScript; a Python engine can serve other desktops later |
 | X11 only | Cinnamon's Wayland is still experimental, and the shelf depends on X11 |
 | Agenda through an iCal link, no Google login | No need to register an app with Google or store a token |
-| Shelf backed by an invisible engine window | Extensions do not receive drag and drop from other programs |
+| Shelf backed by an invisible engine window | Extensions do not receive drag and drop from other programs; the island only opens an input-region hole while the engine confirms that this window exists |
+| Optional clock on the closed island | Gives the otherwise empty island a useful idle display without competing with music or other active content; follows Cinnamon's own clock format |
+| Theme-aware icon fallback | Check the current icon theme and its inherited themes for each preferred name before falling back, rather than allowing a generic icon in a nearer theme to win |
+| Recover the Files service window once | Import the graphical session's DISPLAY and XAUTHORITY into the user service manager, then restart only when the Files window is missing; do not restart for unrelated engine state |
 | Files stay on the shelf until removed | Disappearing on open or drag was confusing |
 | Notifications by listening, without replacing Cinnamon's service | Breaks nothing in the desktop; the cost is Cinnamon's own banner showing as well |
 | Notifications off by default | The tab duplicates what Cinnamon already shows and puts notification text at the top of the screen; whoever wants it turns it on in the settings |
@@ -78,6 +81,21 @@ Depending on what is going on, it shows: the cover and wave bars of the music (t
 | No separate video tab | The Media tab already controls any player, video included |
 
 Left out on purpose: a mascot, a lock screen, watching a region of a window, and the Spotify queue (Spotify does not report it).
+
+## Recent implementation (desktop verification pending)
+
+The source now includes the following changes. They still need the real Cinnamon/X11 checks in the test list below before they should be described as verified:
+
+- **Files shelf recovery:** the Files state publishes whether its GTK window exists. The island only opens the shelf input-region hole when `window` is true; otherwise the Files tab reports that the shelf is unavailable. For the systemd user-service installation, the extension imports `DISPLAY` and `XAUTHORITY` before starting the service and makes at most one guarded import-and-restart attempt per extension load if the Files window is later reported missing.
+- **Theme-aware icons:** multi-name icon fallbacks use `Gtk.IconTheme.has_icon()` through `themedName()` so the preferred icon can be found in the current theme or one of its inherited themes before a generic fallback is chosen.
+- **Optional idle clock:** the closed island can show the local time while idle. The setting is enabled by default, follows Cinnamon's `clock-use-24h` preference and refreshes every five seconds. Active content, volume flashes and notices take priority.
+
+### Desktop verification still required
+
+- On Cinnamon 6.0+ under X11, test the Files shelf end to end: drop a file, click to open it, drag it out, and remove it. Confirm that the shelf never leaves a click-through hole when its engine window is absent.
+- For the service installation, test recovery after the service manager has no `DISPLAY`/`XAUTHORITY`, then restore the environment. Confirm the shelf works across two logout/login cycles without the old autostart workaround.
+- Check every affected icon with both Mint-Y-Sand and the default Mint-Y theme. Confirm the System tab uses the generic computer icon only when its preferred icon is genuinely unavailable.
+- Toggle the idle clock in Settings → Notices. Confirm it appears only when idle, hides for music, timer, Pomodoro, stopwatch, event countdown, keep-awake, volume flashes and notices, and returns when those activities finish. Change Cinnamon's 12/24-hour preference and confirm the clock follows it.
 
 ## Known limits
 
